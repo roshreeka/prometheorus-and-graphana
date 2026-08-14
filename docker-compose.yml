@@ -1,0 +1,52 @@
+services:
+  node-app:
+    build:
+      context: ./node
+    container_name: node_express_load_simulator
+    ports:
+      - "4000:4000"
+    environment:
+      - PORT=4000
+      - LOKI_HOST=http://loki:3100
+    depends_on:
+      - loki
+    restart: always
+
+  prometheus:
+    image: prom/prometheus:v2.51.0
+    container_name: prometheus_server
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    depends_on:
+      - node-app
+    restart: always
+
+  loki:
+    image: grafana/loki:2.9.4
+    container_name: loki_server
+    ports:
+      - "3100:3100"
+    command: -config.file=/etc/loki/local-config.yaml
+    volumes:
+      - ./loki/loki-config.yaml:/etc/loki/local-config.yaml:ro
+    restart: always
+
+  grafana:
+    image: grafana/grafana:10.4.0
+    container_name: grafana_dashboard
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_USERS_ALLOW_SIGN_UP=false
+    volumes:
+      - ./grafana/provisioning/datasources:/etc/grafana/provisioning/datasources:ro
+      - ./grafana/provisioning/dashboards:/etc/grafana/provisioning/dashboards:ro
+      - ./grafana/provisioning/dashboards/system_dashboard.json:/var/lib/grafana/dashboards/system_dashboard.json:ro
+    depends_on:
+      - prometheus
+      - loki
+    restart: always

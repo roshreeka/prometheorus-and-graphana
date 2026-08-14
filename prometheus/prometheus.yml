@@ -1,0 +1,11 @@
+global:
+  scrape_interval: 5s
+  evaluation_interval: 5s
+
+scrape_configs:
+  - job_name: "node_express_app"
+    metrics_path: "/metrics"
+    static_configs:
+      - targets: ["node-app:4000"]
+        labels:
+          application: "express-load-simulator"
